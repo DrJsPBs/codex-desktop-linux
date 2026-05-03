@@ -150,10 +150,26 @@ test("adds the Linux quit guard when only the Electron require is recognizable",
 
   const patched = applyPatchTwice(applyLinuxQuitGuardPatch, source);
 
-  assert.match(patched, /^let codexLinuxQuitInProgress=!1/);
+  assert.match(patched, /let codexLinuxQuitInProgress=!1/);
   assert.match(patched, /codexLinuxMarkQuitInProgress=\(\)=>\{codexLinuxQuitInProgress=!0\}/);
   assert.match(patched, /codexLinuxIsQuitInProgress=\(\)=>codexLinuxQuitInProgress===!0/);
+  assert.match(patched, /let t=require\(`electron`\);let codexLinuxQuitInProgress=!1/);
   assert.equal((patched.match(/codexLinuxQuitInProgress=!1/g) ?? []).length, 1);
+});
+
+test("adds the Linux quit guard when upstream inserts other requires between electron path and fs", () => {
+  const source =
+    "const e=require(`./app-session.js`);let n=require(`electron`);n=e.gr(n);let r=require(`node:os`);r=e.gr(r);let i=require(`node:path`);i=e.gr(i);let a=require(`node:util`),o=require(`node:fs`);o=e.gr(o);let s=require(`node:crypto`);";
+
+  const patched = applyPatchTwice(applyLinuxQuitGuardPatch, source);
+
+  assert.match(patched, /let codexLinuxQuitInProgress=!1/);
+  assert.match(patched, /codexLinuxMarkQuitInProgress=\(\)=>\{codexLinuxQuitInProgress=!0\}/);
+  assert.match(patched, /codexLinuxIsQuitInProgress=\(\)=>codexLinuxQuitInProgress===!0/);
+  assert.match(
+    patched,
+    /let n=require\(`electron`\);n=e\.gr\(n\);let codexLinuxQuitInProgress=!1/,
+  );
 });
 
 test("adds Linux menu hiding next to Windows removeMenu calls", () => {

@@ -864,8 +864,12 @@ function applyLinuxQuitGuardPatch(currentSource) {
     return patchedSource.replace(matchedPrefix, `${matchedPrefix}${quitGuardSuffix}`);
   }
 
-  if (patchedSource.includes("require(`electron`)")) {
-    return `${quitGuardSuffix}${patchedSource}`;
+  const electronRequireNeedle =
+    /let ([A-Za-z_$][\w$]*)=require\(`electron`\);(?:\1=[^;]+;)?/;
+  const electronRequireMatch = patchedSource.match(electronRequireNeedle);
+  if (electronRequireMatch != null) {
+    const matchedPrefix = electronRequireMatch[0];
+    return patchedSource.replace(matchedPrefix, `${matchedPrefix}${quitGuardSuffix}`);
   }
 
   if (patchedSource.includes("require(`electron`)") && patchedSource.includes("require(`node:path`)")) {
